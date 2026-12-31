@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import json
 import secrets
 from collections import Counter
 from collections.abc import Callable
@@ -112,10 +113,7 @@ class Engine:
         for f in warmed:  # already known, but the crowd around the CVE has grown
             self.store.save(f)
             on_finding(f)
-        for f in sorted(fresh + warmed, key=lambda f: -f.heat):
-            if notify.wants(f, self.cfg):
-                for channel in self.cfg.channels:
-                    self.store.enqueue(f"repo:{f.repo.id}", channel, notify.message(f))
+        self._alert(fresh + warmed)
         await self._releases(log)
         await self._deliver(log)
 
@@ -199,6 +197,35 @@ class Engine:
             log("bad" if f.bait >= 60 else "warn", f"{f.verdict.lower()}: {self.label(f)} ({f.signals[0].title.lower()})")
         return True
 
+    def _alert(self, findings: list[Finding]) -> None:
+        """One alert per bug, then an update only when the news about it is bigger."""
+        if not self.cfg.channels:
+            return
+        bugs: dict[str, list[Finding]] = {}
+        for f in sorted(findings, key=lambda f: -f.heat):
+            if notify.wants(f, self.cfg):
+                bugs.setdefault(f.cve or f"repo:{f.repo.id}", []).append(f)
+        cutoff = (utcnow() - timedelta(days=3)).isoformat(timespec="seconds")
+        for key, new in bugs.items():
+            if not new[0].cve:  # a watchlist repo that names no CVE stands alone
+                self._enqueue(key, notify.message(new[0]))
+                continue
+            repos = self.store.recent({key}, cutoff) or new
+            accounts = len({f.repo.owner for f in repos})
+            step = notify.crowd_step(accounts)
+            kev = any(f.kev for f in repos)
+            told = json.loads(self.store.meta(f"alert:{key}") or "null")
+            if told and step <= told["step"] and kev <= told["kev"]:
+                continue
+            why = "" if not told else "now known to be exploited" if kev > told["kev"] else f"now {accounts} accounts"
+            self._enqueue(f"bug:{key}:{step}:{int(kev)}", notify.bug_message(repos, why))
+            self.store.set_meta(f"alert:{key}", json.dumps({
+                "step": max(step, told["step"]) if told else step, "kev": kev or bool(told and told["kev"])}))
+
+    def _enqueue(self, dedupe: str, message: dict) -> None:
+        for channel in self.cfg.channels:
+            self.store.enqueue(dedupe, channel, message)
+
     async def _releases(self, log: Log) -> None:
         for tool in self.cfg.tools:
             try:
@@ -210,8 +237,7 @@ class Engine:
                 continue
             if self.store.meta(f"release:{tool}"):  # the first look only sets the baseline
                 log("good", f"{tool} released {latest[0]}")
-                for channel in self.cfg.channels:
-                    self.store.enqueue(f"release:{tool}:{latest[0]}", channel, notify.release_message(tool, *latest))
+                self._enqueue(f"release:{tool}:{latest[0]}", notify.release_message(tool, *latest))
             self.store.set_meta(f"release:{tool}", latest[0])
 
     async def _deliver(self, log: Log) -> None:

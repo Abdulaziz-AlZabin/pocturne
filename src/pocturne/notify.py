@@ -12,6 +12,7 @@ from urllib.parse import quote_plus
 import httpx
 
 from .config import Config
+from .fix import crowd_of, short, urgency
 from .models import Finding
 from .store import Store
 
@@ -31,16 +32,55 @@ def wants(f: Finding, cfg: Config) -> bool:
     return f.heat >= cfg.min_heat or (cfg.always_kev and f.kev)
 
 
+def patch_line(f: Finding) -> list[str]:
+    if not f.intel or f.intel.state != "PUBLISHED":
+        return []
+    when, why = urgency(f.intel, crowd_of(f))
+    return [plain(f"Patch {when}: {why}" if when != "unknown" else "Patch priority unknown: no severity score yet"),
+            plain(f"Fix: {short(f.intel)}")]
+
+
 def message(f: Finding) -> dict:
     tag = {"LIKELY BAIT": "[LIKELY BAIT] ", "SUSPICIOUS": "[SUSPICIOUS] "}.get(f.verdict, "")
     lines = [plain(f.intel.title or f.intel.description[:200])] if f.intel and (f.intel.title or f.intel.description) else []
     lines += [
         f"Heat {f.heat}/100: " + (", ".join(s.title for s in f.heat_reasons) or "nothing notable"),
         f"Bait {f.bait}/100, {f.verdict.lower()}" + (": " + ", ".join(s.title for s in f.signals) if f.signals else ""),
+        *patch_line(f),
         f"Repo: {defang(f.repo.url)}",
         "Treat the code as hostile. Open it only in an isolated VM.",
     ]
     return {"title": f"{tag}{f.cve or plain(f.repo.name)}", "lines": lines}
+
+
+CROWD_STEPS = (3, 5, 10, 25, 50, 100)
+
+
+def crowd_step(accounts: int) -> int:
+    """The last milestone reached. A bug is only news again when it passes the next one."""
+    return max((s for s in CROWD_STEPS if s <= accounts), default=0)
+
+
+def bug_message(repos: list[Finding], why: str = "") -> dict:
+    """One message for every repo that names the same CVE. `why` is set when it is an update."""
+    repos = sorted(repos, key=lambda f: (-f.heat, f.bait, -f.repo.stars, f.repo.id))
+    if len(repos) == 1 and not why:
+        return message(repos[0])
+    top, accounts = repos[0], len({f.repo.owner for f in repos})
+    flagged = sum(f.bait >= 30 for f in repos)
+    unseen = sum(f.verdict == "NOT INSPECTED" for f in repos)
+    lines = [plain(top.intel.title or top.intel.description[:200])] if top.intel and (top.intel.title or top.intel.description) else []
+    lines += [
+        f"Heat {top.heat}/100: " + (", ".join(s.title for s in top.heat_reasons) or "nothing notable"),
+        f"{len(repos)} repos from {accounts} account{'s' * (accounts != 1)} in the last 3 days",
+        f"Bait check: {flagged} flagged, {unseen} not inspected yet, {len(repos) - flagged - unseen} with no red flags",
+        *patch_line(top),
+    ]
+    lines += [f"Repo: {defang(f.repo.url)} ({f.verdict.lower()})" for f in repos[:3]]
+    if len(repos) > 3:
+        lines.append(f"and {len(repos) - 3} more: pocturne cve {top.cve}")
+    lines.append("Treat the code as hostile. Open it only in an isolated VM.")
+    return {"title": f"{top.cve}: {why}" if why else top.cve, "lines": lines}
 
 
 def release_message(tool: str, tag: str, url: str) -> dict:

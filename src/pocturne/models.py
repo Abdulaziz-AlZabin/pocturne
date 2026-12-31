@@ -109,6 +109,10 @@ class Intel:
     kev_added: str = ""
     kev_due: str = ""
     kev_ransomware: bool = False
+    fixes: list[dict] | None = None  # product, fixed, last, listed: see fix.py. None = never read
+    workaround: str = ""
+    fix_links: list = field(default_factory=list)  # (label, url)
+    unsupported: bool = False
 
 
 @dataclass

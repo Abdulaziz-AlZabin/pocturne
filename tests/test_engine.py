@@ -211,3 +211,75 @@ def test_expired_cache_is_ignored():
     s = Store()
     s.cache_put("k", "v", -1)
     assert s.cache_get("k") is None
+
+
+# One alert per bug
+def queued(e):
+    return [json.loads(r["message"]) for r in e.store.db.execute("SELECT message FROM outbox ORDER BY id")]
+
+
+@pytest.fixture
+def quiet(monkeypatch):
+    async def nothing(store, cfg):
+        return 0, 0
+
+    monkeypatch.setattr(notify, "flush", nothing)
+
+
+def alerting(**kw):
+    return Config(channels={"webhook": {"url": "https://hook.example/"}}, **kw)
+
+
+async def test_a_crowd_is_one_alert(world, make, quiet):
+    world.records["CVE-2026-1111"] = record("CVE-2026-1111")
+    world.repos = [repo(i, f"user{i}/CVE-2026-1111") for i in range(12)]
+    e = make(alerting())
+    await e.sweep()
+    [msg] = queued(e)
+    text = "\n".join(msg["lines"])
+    assert msg["title"] == "CVE-2026-1111" and "12 repos from 12 accounts" in text and "and 9 more" in text
+
+
+async def test_an_update_needs_a_new_milestone(world, make, quiet):
+    world.records["CVE-2026-1111"] = record("CVE-2026-1111")
+    e = make(alerting(min_heat=10))
+    sizes = []
+    for n in (1, 2, 3, 4, 5, 9, 10):
+        world.repos = [repo(i, f"user{i}/CVE-2026-1111") for i in range(n)]
+        await e.sweep()
+        sizes.append(len(queued(e)))
+    assert sizes == [1, 1, 2, 2, 3, 3, 4]
+    assert queued(e)[-1]["title"] == "CVE-2026-1111: now 10 accounts"
+
+
+async def test_exploitation_is_always_news(world, make, quiet):
+    world.records["CVE-2026-1111"] = record("CVE-2026-1111")
+    world.repos = [repo(1, "a/CVE-2026-1111")]
+    e = make(alerting(min_heat=10))
+    await e.sweep()
+    world.kev["CVE-2026-1111"] = {}
+    e.store.db.execute("DELETE FROM cache")
+    world.repos.append(repo(2, "b/CVE-2026-1111"))
+    await e.sweep()
+    await e.sweep()
+    assert [m["title"] for m in queued(e)] == ["CVE-2026-1111", "CVE-2026-1111: now known to be exploited"]
+
+
+async def test_different_bugs_stay_separate(world, make, quiet):
+    for c in ("CVE-2026-1111", "CVE-2026-2222"):
+        world.records[c] = record(c)
+    world.repos = [repo(1, "a/CVE-2026-1111"), repo(2, "a/CVE-2026-2222"), repo(3, "a/tool", "watch me")]
+    e = make(alerting(min_heat=10, keywords=["watch"]))
+    await e.sweep()
+    assert len(queued(e)) == 3
+
+
+async def test_turning_alerts_on_later_still_works(world, make, quiet):
+    world.records["CVE-2026-1111"] = record("CVE-2026-1111")
+    world.repos = [repo(1, "a/CVE-2026-1111")]
+    e = make(Config(min_heat=10))
+    await e.sweep()
+    e.cfg = alerting(min_heat=10)
+    world.repos.append(repo(2, "b/CVE-2026-1111"))
+    await e.sweep()
+    assert len(queued(e)) == 1

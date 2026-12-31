@@ -11,6 +11,7 @@ from rich.table import Table
 from rich.text import Text
 
 from . import __version__
+from .fix import advise, crowd_of, name_of, short, urgency
 from .models import Finding, Intel, parse_ts, percent
 from .theme import (CALM, DIM, EMBER, FLARE, GOOD, LURE, MOON, RULE, TEXT, age, heat_colour, meter, moon, moon_phase,
                     phase_name, verdict_text, wordmark)
@@ -150,6 +151,37 @@ def bait_body(f: Finding) -> RenderableType:
     return Group(*parts)
 
 
+URGENT = {"now": FLARE, "this week": EMBER, "this month": MOON, "in your normal cycle": CALM, "unknown": DIM}
+
+
+def fix_body(i: Intel | None, crowd: int = 0) -> Text:
+    """How soon to patch, why, and the steps."""
+    a = advise(i, crowd)
+    t = Text().append(a.headline, f"bold {URGENT[a.when]}").append(f"\n{a.why}\n", DIM)
+    for n, step in enumerate(a.steps, 1):
+        t.append(f"\n{n}. ", MOON).append(step, TEXT)
+    for label, url in a.links:
+        t.append(f"\n{label}  ", DIM).append(url, CALM)
+    return t
+
+
+def patch_table(findings: list[Finding], limit: int = 25, width: int = 120) -> RenderableType:
+    t = Table(box=box.SIMPLE_HEAD, header_style=DIM, border_style=RULE, pad_edge=False, expand=True)
+    t.add_column("PATCH", width=12, no_wrap=True)
+    t.add_column("CVE", width=16, no_wrap=True)
+    t.add_column("PRODUCT", ratio=2)
+    t.add_column("FIX", ratio=3)
+    if width >= 112:
+        t.add_column("WHY", ratio=3)
+    for f in findings[:limit]:
+        when, why = urgency(f.intel, crowd_of(f))
+        mine = any(s.code == "STACK" for s in f.heat_reasons)
+        t.add_row(Text("normal cycle" if when == "in your normal cycle" else when, f"bold {URGENT[when]}"),
+                  Text(f.cve, MOON), Text(("★ " if mine else "") + name_of(f.intel), GOOD if mine else TEXT),
+                  Text(short(f.intel), TEXT), *([Text(why, DIM)] if width >= 112 else []))
+    return t
+
+
 def heat_body(f: Finding) -> RenderableType:
     colour = heat_colour(f.heat)
     return Group(meter(f.heat, colour, 20).append(f" {f.heat}/100", f"bold {colour}"), Text(""),
@@ -158,6 +190,8 @@ def heat_body(f: Finding) -> RenderableType:
 
 def print_dossier(console: Console, intel: Intel, repos: list[Finding], complete: bool) -> None:
     console.print(_panel(intel_body(intel), intel.cve, FLARE if intel.kev else RULE))
+    if intel.state == "PUBLISHED":
+        console.print(_panel(fix_body(intel), "WHAT TO DO", FLARE if intel.kev else RULE))
     if not repos:
         console.print(Text("  No public repo names this CVE.", DIM))
         return
@@ -179,6 +213,8 @@ def print_examination(console: Console, f: Finding) -> None:
     console.print(_panel(bait_body(f), f"BAIT CHECK  {f.repo.full_name}", border))
     if f.intel:
         console.print(_panel(heat_body(f), f"HEAT  {f.cve}"))
+        if f.intel.state == "PUBLISHED":
+            console.print(_panel(fix_body(f.intel, crowd_of(f)), "WHAT TO DO"))
 
 
 def print_doctor(console: Console, results: dict[str, tuple[bool, str]], quota, pending: int, channels: list[str]) -> bool:

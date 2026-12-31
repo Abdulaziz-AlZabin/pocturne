@@ -16,6 +16,7 @@ from rich.text import Text
 
 from . import __version__, config, render
 from .engine import Engine, mask
+from .fix import patch_list
 from .http import SourceError
 from .models import find_cves, utcnow
 from .report import brief
@@ -25,6 +26,7 @@ from .theme import CALM, DIM, EMBER, FLARE, GOOD, MOON, TEXT
 COMMANDS = (
     ("watch", "", "Live dashboard. Sweeps every few minutes and sends alerts"),
     ("scan", "", "One sweep, printed as a table"),
+    ("patch", "", "What to patch first, and which version fixes it"),
     ("cve", "CVE-2024-3094", "Everything public about one CVE, and the repos that name it"),
     ("inspect", "owner/repo", "Bait check for one repository. Nothing is cloned or run"),
     ("brief", "", "Write a Markdown brief for the team"),
@@ -66,6 +68,10 @@ def parser() -> argparse.ArgumentParser:
     s.add_argument("--top", type=int, default=25, metavar="N", help="rows to print (default: 25)")
     s.add_argument("--json", action="store_true", help="print JSON instead of a table")
     s.add_argument("--save", metavar="FILE", help="save the sweep for watch --replay")
+    t = add("patch")
+    t.add_argument("--hours", type=float, default=24, help="how far back to look (default: 24)")
+    t.add_argument("--top", type=int, default=25, metavar="N", help="rows to print (default: 25)")
+    t.add_argument("--mine", action="store_true", help="only products from the [stack] section of your config")
     c = add("cve")
     c.add_argument("id")
     c.add_argument("--inspect", type=int, default=6, metavar="N", help="look inside at most N repos (default: 6)")
@@ -175,6 +181,26 @@ async def run(args, console: Console, err: Console) -> int:
             console.print(render.tally(found))
             if len(found) > args.top:
                 console.print(Text(f"  {len(found) - args.top} more, use --top to see them", DIM))
+            if not sweep.complete:
+                console.print(Text("  GitHub gave partial results, so something may be missing.", EMBER))
+            console.print()
+            return 0
+
+        if args.command == "patch":
+            if args.mine and not cfg.products:
+                err.print(Text("--mine needs your products. Run pocturne init, then fill in the [stack] section.", FLARE))
+                return 2
+            sweep = await engine.sweep(log=log, since=utcnow() - timedelta(hours=args.hours), skip_known=False, inspect=0)
+            bugs = patch_list(sweep.findings)
+            if args.mine:
+                bugs = [f for f in bugs if any(s.code == "STACK" for s in f.heat_reasons)]
+            if bugs:
+                console.print(render.patch_table(bugs, args.top, console.width))
+            else:
+                console.print(Text("  Nothing to patch from this window.", GOOD))
+            if len(bugs) > args.top:
+                console.print(Text(f"  {len(bugs) - args.top} more, use --top to see them", DIM))
+            console.print(Text("  Fixed versions come from the public CVE record. pocturne cve <ID> shows the steps and links.", DIM))
             if not sweep.complete:
                 console.print(Text("  GitHub gave partial results, so something may be missing.", EMBER))
             console.print()

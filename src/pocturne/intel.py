@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 
+from .fix import read_fixes
 from .http import Http, SourceError
 from .models import Intel, clean
 
@@ -43,7 +44,7 @@ class IntelSource:
         return {i.cve: i for i in records}
 
     async def _record(self, cve: str) -> Intel:
-        key = f"cve:{cve}"
+        key = f"cve2:{cve}"  # the 2 skips answers cached before fixes were read
         cached = self.store.cache_get(key)
         if cached:
             return Intel(**json.loads(cached))
@@ -134,4 +135,6 @@ def parse_record(cve: str, data: dict) -> Intel:
             break
     cwes = [d.get("cweId") for b in everyone for p in b.get("problemTypes", []) for d in p.get("descriptions", [])]
     intel.cwe = clean(next((c for c in cwes if c), ""), 20)
+    for name, value in read_fixes(cna).items():
+        setattr(intel, name, value)
     return intel

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from .fix import crowd_of, name_of, patch_list, short, urgency
 from .models import Finding, clean, utcnow
 from .notify import defang
 
@@ -20,6 +21,13 @@ def brief(findings: list[Finding], hours: float, problems: list[str]) -> str:
            f"We looked inside {sum(f.inspected for f in findings)} repositories, and {len(traps)} in total look suspicious.", ""]
     if problems:
         out += ["**This brief is incomplete:** " + "; ".join(_cell(p) for p in problems) + ".", ""]
+    bugs = patch_list(findings)
+    if bugs:
+        out += ["## Patch first", "", "| When | CVE | Product | Fix | Why |", "|---|---|---|---|---|"]
+        for f in bugs[:10]:
+            when, why = urgency(f.intel, crowd_of(f))
+            out.append(f"| {when} | {f.cve} | {_cell(name_of(f.intel))} | {_cell(short(f.intel))} | {_cell(why)} |")
+        out += ["", "Fixed versions come from the public CVE record. Check the vendor's advisory before you roll anything out.", ""]
     out += ["## Hottest", "", "| Heat | CVE | What | Bait check | Repository |", "|---:|---|---|---|---|"]
     for f in findings[:20]:
         what = (f.intel.title or f.intel.description[:90]) if f.intel else f.repo.description[:90]

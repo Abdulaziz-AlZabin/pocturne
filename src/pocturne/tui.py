@@ -17,9 +17,10 @@ from textual.containers import Horizontal, Vertical, VerticalScroll
 from textual.widgets import DataTable, Footer, RichLog, Static
 
 from .engine import Engine, mask
+from .fix import crowd_of
 from .http import SourceError
 from .models import Finding, parse_ts, utcnow
-from .render import bait_body, heat_body, intel_body, tags
+from .render import bait_body, fix_body, heat_body, intel_body, tags
 from .theme import (CALM, DIM, EMBER, FLARE, GOOD, LURE, MOON, NIGHT, PANEL, RULE, TEXT, age, heat_colour, meter, moon,
                     moon_phase, verdict_text, wordmark)
 
@@ -230,6 +231,8 @@ class Pocturne(App):
             parts.append(Text(f.repo.description[:200], TEXT))
         parts += [Text(""), Text("BAIT", f"bold {LURE}"), bait_body(f), Text(""), Text("HEAT", f"bold {EMBER}"), heat_body(f)]
         if f.intel:
+            if f.intel.state == "PUBLISHED":
+                parts += [Text(""), Text("WHAT TO DO", f"bold {GOOD}"), fix_body(f.intel, crowd_of(f))]
             parts += [Text(""), Text("RECORD", f"bold {CALM}"), intel_body(f.intel)]
         panel.update(Group(*parts))
 

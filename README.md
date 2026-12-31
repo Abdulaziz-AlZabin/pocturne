@@ -1,9 +1,10 @@
 # Pocturne
 
-**A night watch for public exploit code.** Pocturne watches GitHub for new repositories that name a CVE and answers two questions about each one:
+**A night watch for public exploit code.** Pocturne watches GitHub for new repositories that name a CVE and answers three questions about each one:
 
 - **Heat:** does this bug matter?
 - **Bait:** is this repository a trap for the person who runs it?
+- **Fix:** what should you patch, to which version, and how soon?
 
 It runs in your terminal on Windows, macOS and Linux. It only reads code. It never clones, installs or runs an exploit.
 
@@ -94,6 +95,26 @@ pocturne scan --hours 72      # look further back
 | `NEW CVE` | Published in the last two weeks |
 | `STACK` | Affects a product you told Pocturne you use |
 
+### See what to patch first
+
+```
+pocturne patch
+pocturne patch --mine         # only the products in your settings file
+```
+
+![What to patch first, and which version fixes it](docs/images/09-patch.png)
+
+One line per bug, most urgent first. A star marks a product you told Pocturne you use. `pocturne cve <ID>` gives the full steps, any workaround, and the links.
+
+| PATCH | When you see it |
+|---|---|
+| `now` | Attackers already use it (CISA's list) |
+| `this week` | At least a 10% chance of attacks within 30 days, 5 accounts publishing for it, or CVSS 9 and up |
+| `this month` | CVSS 7 and up |
+| `normal cycle` | A lower score and no sign of attacks |
+
+The fixed versions come from the public CVE record. Pocturne never guesses one: if the record does not name a fix, it says so and sends you to the vendor. The version shown is the first one that fixes *this* bug, so install the newest release of your branch when you can.
+
 ### Check a repository before you run it
 
 ```
@@ -107,12 +128,12 @@ Every point comes with the reason and the line that caused it. This screenshot s
 ### Look up a CVE
 
 ```
-pocturne cve CVE-2024-3094
+pocturne cve CVE-2025-49113
 ```
 
 ![Everything public about one CVE](docs/images/06-cve.png)
 
-You get the severity, the odds of exploitation, whether it is already exploited, and the public repositories that name it.
+You get the severity, the odds of exploitation, whether it is already exploited, what to do about it, and the public repositories that name it.
 
 ### Write a summary for your team
 
@@ -120,7 +141,7 @@ You get the severity, the odds of exploitation, whether it is already exploited,
 pocturne brief -o brief.md
 ```
 
-This writes a Markdown page with the hottest findings and a list of repositories nobody should run.
+This writes a Markdown page with what to patch first, the hottest findings and a list of repositories nobody should run.
 
 ### Use the results in a script
 
@@ -199,6 +220,13 @@ webhook = "env:SLACK_WEBHOOK"
 
 `env:SLACK_WEBHOOK` means the secret is read from an environment variable, so it never sits in the file. You are alerted when a finding reaches `min_heat`, or when its bug is already being exploited. An alert stays in the queue until the service confirms it.
 
+**You get one alert per bug, not one per repository.** If 12 accounts publish something for the same CVE, that is one message with the count and the top three repositories. You only hear about that bug again when:
+
+- the number of accounts passes 3, 5, 10, 25, 50 or 100, or
+- the bug turns out to be exploited in real attacks.
+
+Each alert also says how soon to patch and which version fixes the bug.
+
 ## Problems and fixes
 
 | What you see | What to do |
@@ -212,6 +240,7 @@ webhook = "env:SLACK_WEBHOOK"
 
 - **"No red flags" does not mean safe.** Bait is a text check on up to 8 files per repository. It can be wrong in both directions, and new tricks will get past it.
 - **Never run a public exploit outside an isolated virtual machine,** and only test systems you are allowed to test.
+- **Check the vendor's advisory before you patch.** In a test on 72 real CVE records, 14 named no fixed version. Also, Linux distributions use their own version numbers.
 - It only sees GitHub repositories that name a CVE or match your watchlist.
 
 ## Privacy
