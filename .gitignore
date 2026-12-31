@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.venv/
+dist/
+pocturne.db*
+pocturne.toml
+.pytest_cache/

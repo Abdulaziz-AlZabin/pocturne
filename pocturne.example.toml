@@ -1,0 +1,46 @@
+# POCTURNE configuration. Everything here is optional.
+# Secrets are read from environment variables: write "env:NAME", not the secret itself.
+
+[github]
+# Works without a token (60 API calls an hour). With one you get 5,000.
+# A fine-grained token with no extra permissions is enough: only public data is read.
+token = "env:GITHUB_TOKEN"
+
+[watch]
+interval = 300          # seconds between sweeps
+lookback_hours = 24     # how far back the first sweep looks
+overlap_minutes = 120   # re-read this much each time, because search indexing lags
+inspect_per_sweep = 12  # repos to look inside per sweep (about 2 API calls each)
+
+[stack]
+# Vendors and products you run. Matches get extra heat.
+products = []           # e.g. ["fortinet", "citrix", "confluence"]
+
+[watchlist]
+keywords = []           # new repos matching these words
+users = []              # new repos from these accounts
+tools = []              # new releases of these projects, e.g. "projectdiscovery/nuclei"
+ignore_owners = []
+
+[alerts]
+min_heat = 45           # send when heat reaches this...
+always_kev = true       # ...or when the CVE is known to be exploited
+include_bait = true     # still send likely bait, clearly labelled
+
+# Turn on any channel by filling it in.
+# [alerts.slack]
+# webhook = "env:SLACK_WEBHOOK"
+# [alerts.discord]
+# webhook = "env:DISCORD_WEBHOOK"
+# [alerts.telegram]
+# token = "env:TELEGRAM_TOKEN"
+# chat_id = "123456"
+# [alerts.dingtalk]
+# webhook = "env:DINGTALK_WEBHOOK"
+# secret = "env:DINGTALK_SECRET"
+# [alerts.feishu]
+# webhook = "env:FEISHU_WEBHOOK"
+# [alerts.ntfy]
+# url = "https://ntfy.sh/your-topic"
+# [alerts.webhook]
+# url = "env:POCTURNE_WEBHOOK"
