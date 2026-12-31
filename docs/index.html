@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pocturne: the 5-minute tutorial</title>
+<meta name="description" content="A night watch for public exploit code. Learn to use it in five minutes.">
+<meta name="color-scheme" content="dark">
+<meta property="og:title" content="Pocturne: the 5-minute tutorial">
+<meta property="og:description" content="A night watch for public exploit code. Learn to use it in five minutes.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://abdulaziz-alzabin.github.io/pocturne/">
+<meta property="og:image" content="https://abdulaziz-alzabin.github.io/pocturne/images/tutorial.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%231c2240'/%3E%3Cpath d='M16 2a14 14 0 0 0 0 28z' fill='%23ece6d6'/%3E%3C/svg%3E">
+<style>
+  :root { --night:#070914; --line:#232a47; --moon:#ece6d6; --soft:#a4abcb; --ember:#ff9e4a; }
+  * { box-sizing:border-box }
+  body { margin:0; background:var(--night); color:var(--moon); font:17px/1.55 "IBM Plex Sans",system-ui,"Segoe UI",sans-serif; }
+  main { max-width:1120px; margin:auto; padding:clamp(24px,5vw,56px) clamp(16px,4vw,32px) 56px }
+  h1 { margin:0; font-size:clamp(30px,5vw,44px); line-height:1.1; font-weight:600; letter-spacing:-.02em }
+  .lead { margin:10px 0 28px; color:var(--soft); max-width:60ch }
+  video { display:block; width:100%; aspect-ratio:16/9; background:#000; border:1px solid var(--line); border-radius:8px }
+  a { color:var(--moon) }
+  :focus-visible { outline:2px solid var(--ember); outline-offset:2px }
+  h2 { margin:36px 0 10px; font-size:20px; font-weight:600 }
+  ol { list-style:none; margin:0; padding:0; columns:2; column-gap:40px }
+  li { break-inside:avoid; border-bottom:1px solid var(--line) }
+  li a { display:flex; flex-wrap:wrap; gap:0 14px; align-items:baseline; padding:11px 4px; text-decoration:none }
+  li a:hover span { text-decoration:underline; text-underline-offset:4px }
+  time { width:2.6em; color:var(--soft); font-variant-numeric:tabular-nums }
+  code { font:14px ui-monospace,"Cascadia Mono",Consolas,monospace; color:var(--soft) }
+  li code { margin-left:auto }
+  [aria-current] time, [aria-current] span { color:var(--ember) }
+  pre { margin:0; padding:14px 16px; overflow-x:auto; border:1px solid var(--line); border-radius:8px; background:#0c1022 }
+  pre code { color:var(--moon); font-size:15px }
+  footer { margin-top:28px; color:var(--soft) }
+  @media (max-width:760px) { ol { columns:1 } li code { margin-left:58px; width:100% } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Pocturne</h1>
+  <p class="lead">A night watch for public exploit code. This tutorial shows how to use it in five minutes. It has captions, so it works without sound.</p>
+  <video id="v" controls playsinline preload="metadata" poster="images/poster.jpg" src="pocturne-tutorial.mp4">
+    <a href="pocturne-tutorial.mp4">Download the video</a>
+  </video>
+  <h2>Jump to a question</h2>
+  <ol>
+      <li><a href="#t=0" data-t="0"><time>0:00</time><span>The problem, in 28 seconds</span></a></li>
+      <li><a href="#t=28" data-t="28"><time>0:28</time><span>How does it work?</span></a></li>
+      <li><a href="#t=54" data-t="54"><time>0:54</time><span>What landed on GitHub last night?</span><code>pocturne watch</code></a></li>
+      <li><a href="#t=92" data-t="92"><time>1:32</time><span>How is heat scored?</span></a></li>
+      <li><a href="#t=126" data-t="126"><time>2:06</time><span>How worried should I be?</span><code>pocturne cve</code></a></li>
+      <li><a href="#t=156" data-t="156"><time>2:36</time><span>Why check an exploit first?</span></a></li>
+      <li><a href="#t=176" data-t="176"><time>2:56</time><span>Is this exploit a trap?</span><code>pocturne inspect</code></a></li>
+      <li><a href="#t=216" data-t="216"><time>3:36</time><span>Does it touch anything we run?</span><code>pocturne scan</code></a></li>
+      <li><a href="#t=242" data-t="242"><time>4:02</time><span>Can my scripts use it?</span><code>pocturne scan --json</code></a></li>
+      <li><a href="#t=256" data-t="256"><time>4:16</time><span>Is it quiet, or is it broken?</span><code>pocturne doctor</code></a></li>
+      <li><a href="#t=282" data-t="282"><time>4:42</time><span>What do I tell the team?</span><code>pocturne brief</code></a></li>
+  </ol>
+  <h2>Install it</h2>
+  <pre><code>pip install git+https://github.com/Abdulaziz-AlZabin/pocturne</code></pre>
+  <footer><a href="https://github.com/Abdulaziz-AlZabin/pocturne#readme">Read the full guide on GitHub</a></footer>
+</main>
+<script>
+  const v = document.getElementById('v'), links = [...document.querySelectorAll('[data-t]')];
+  const seek = t => { const go = () => { v.currentTime = t; }; v.readyState ? go() : v.addEventListener('loadedmetadata', go, { once: true }); };
+  links.forEach(a => a.addEventListener('click', e => {
+    e.preventDefault(); history.replaceState(null, '', a.hash); seek(+a.dataset.t); v.play().catch(() => {}); v.scrollIntoView({ block: 'nearest' });
+  }));
+  v.addEventListener('timeupdate', () => {
+    const now = links.filter(a => +a.dataset.t <= v.currentTime + .1).pop();
+    links.forEach(a => a === now ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
+  });
+  const m = location.hash.match(/^#t=(\d+)$/); if (m) seek(+m[1]);
+</script>
+</body>
+</html>
