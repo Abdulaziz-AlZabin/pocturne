@@ -7,7 +7,9 @@
 
 It runs in your terminal on Windows, macOS and Linux. It only reads code. It never clones, installs or runs an exploit.
 
-[![Watch the 5-minute tutorial](docs/images/tutorial.png)](docs/pocturne-tutorial.mp4)
+[![Watch the 5-minute tutorial](docs/images/tutorial.png)](https://github.com/Abdulaziz-AlZabin/pocturne/raw/main/docs/pocturne-tutorial.mp4)
+
+*Click the picture to download the 5-minute video tutorial (9 MB), then open it to play.*
 
 **Contents:** [Install](#install) · [First five minutes](#first-five-minutes) · [How to use it](#how-to-use-it) · [How the scores work](#how-the-scores-work) · [Settings](#settings) · [Alerts](#alerts) · [Problems and fixes](#problems-and-fixes) · [Limits](#limits)
 
