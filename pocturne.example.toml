@@ -43,5 +43,13 @@ include_bait = true     # still send likely bait, clearly labelled
 # webhook = "env:FEISHU_WEBHOOK"
 # [alerts.ntfy]
 # url = "https://ntfy.sh/your-topic"
-# [alerts.webhook]
+# [alerts.webhook]             # any other tool: Sentinel, Jira, n8n, Tines, your own script
 # url = "env:POCTURNE_WEBHOOK"
+# headers = { Authorization = "env:POCTURNE_WEBHOOK_AUTH" }
+# [alerts.splunk]
+# url = "https://splunk.example.com:8088"
+# token = "env:SPLUNK_HEC_TOKEN"
+# index = "security"           # optional, the token's own index is used without it
+# [alerts.file]                # one JSON line per alert, for any log collector
+# path = "pocturne-alerts.jsonl"
+# Webhook and Splunk also take ca = "company-ca.pem", or verify = false for a lab.

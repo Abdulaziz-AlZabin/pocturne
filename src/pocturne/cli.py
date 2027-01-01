@@ -14,7 +14,7 @@ from rich.console import Console
 from rich.table import Table
 from rich.text import Text
 
-from . import __version__, config, render
+from . import __version__, config, notify, render
 from .engine import Engine, mask
 from .fix import patch_list
 from .http import SourceError
@@ -30,6 +30,7 @@ COMMANDS = (
     ("cve", "CVE-2024-3094", "Everything public about one CVE, and the repos that name it"),
     ("inspect", "owner/repo", "Bait check for one repository. Nothing is cloned or run"),
     ("brief", "", "Write a Markdown brief for the team"),
+    ("test-alert", "", "Send a sample alert to every channel you set up"),
     ("doctor", "", "Prove that every source still tells the truth"),
     ("init", "", "Create a commented pocturne.toml here"),
 )
@@ -81,6 +82,7 @@ def parser() -> argparse.ArgumentParser:
     b = add("brief")
     b.add_argument("--hours", type=float, default=24)
     b.add_argument("-o", "--output", metavar="FILE", help="write here instead of the screen")
+    add("test-alert")
     add("doctor")
     add("init")
     return p
@@ -146,6 +148,18 @@ async def run(args, console: Console, err: Console) -> int:
         return 0
 
     cfg = config.load(args.config)
+    if args.command == "test-alert":
+        if not cfg.channels:
+            err.print(Text("No channel is set up yet. Run pocturne init, then fill in one of the [alerts] sections.", FLARE))
+            return 2
+        bad = 0
+        for name, opts in cfg.channels.items():
+            why = await notify.send(name, opts, notify.test_message())
+            bad += bool(why)
+            console.print(Text.assemble("  ", ("✕" if why else "●", FLARE if why else GOOD), (f"  {name:<10}", TEXT),
+                                        (why or "accepted the test alert", FLARE if why else DIM)))
+        return 1 if bad else 0
+
     store = Store(args.db)
     engine = Engine(cfg, store)
     show = mask if args.mask else (lambda f: f)

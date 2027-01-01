@@ -82,6 +82,11 @@ class Store:
     def pending(self) -> int:
         return self.db.execute("SELECT COUNT(*) FROM outbox WHERE sent_at IS NULL").fetchone()[0]
 
+    def problems(self) -> list[tuple[str, int, str]]:
+        """(channel, alerts waiting, the last reason) for every channel that is refusing alerts."""
+        return [tuple(r) for r in self.db.execute(
+            "SELECT channel, COUNT(*), MAX(error) FROM outbox WHERE sent_at IS NULL GROUP BY channel HAVING MAX(error) IS NOT NULL")]
+
     def sent(self, row_id: int) -> None:
         with self.db:
             self.db.execute("UPDATE outbox SET sent_at = ?, error = NULL WHERE id = ?", (time.time(), row_id))

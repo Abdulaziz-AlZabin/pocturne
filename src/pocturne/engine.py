@@ -242,6 +242,7 @@ class Engine:
                 "early": bool(told["early"] if told and "early" in told else early)}))
 
     def _enqueue(self, dedupe: str, message: dict) -> None:
+        message["time"] = round(utcnow().timestamp(), 3)  # when it was noticed, even if it is delivered late
         for channel in self.cfg.channels:
             self.store.enqueue(dedupe, channel, message)
 
@@ -264,7 +265,9 @@ class Engine:
         if sent:
             log("good", f"{sent} alerts delivered")
         if failed:
-            log("bad", f"{failed} alerts failed and will be retried")
+            for channel, waiting, why in self.store.problems():
+                if channel in self.cfg.channels:
+                    log("bad", f"{channel}: {why}. {waiting} waiting, will try again")
 
     # one-off questions
     async def dossier(self, cve: str, inspect: int = 6, log: Log = lambda a, b: None) -> tuple[Intel, list[Finding], bool]:

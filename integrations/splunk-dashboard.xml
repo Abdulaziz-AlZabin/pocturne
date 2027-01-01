@@ -1,0 +1,98 @@
+<form version="1.1" theme="dark">
+  <label>Pocturne</label>
+  <description>Public exploit code, and what to do about it. One event per alert.</description>
+  <search id="base">
+    <query>index=$index$ sourcetype="pocturne:alert" kind!=test kind!=release
+| table _time kind cve summary vendor product heat exploited yours patch patch_why fix accounts repos{}.name repos{}.verdict</query>
+    <earliest>$time.earliest$</earliest>
+    <latest>$time.latest$</latest>
+  </search>
+  <fieldset submitButton="false">
+    <input type="time" token="time">
+      <label>Time</label>
+      <default>
+        <earliest>-7d@d</earliest>
+        <latest>now</latest>
+      </default>
+    </input>
+    <input type="text" token="index">
+      <label>Index</label>
+      <default>*</default>
+    </input>
+  </fieldset>
+  <row>
+    <panel>
+      <title>Bugs seen</title>
+      <single>
+        <search base="base">
+          <query>stats dc(cve)</query>
+        </search>
+      </single>
+    </panel>
+    <panel>
+      <title>Already under attack</title>
+      <single>
+        <search base="base">
+          <query>search exploited=true | stats dc(cve)</query>
+        </search>
+        <option name="colorBy">value</option>
+        <option name="useColors">1</option>
+        <option name="rangeValues">[0]</option>
+        <option name="rangeColors">["0x53A051","0xDC4E41"]</option>
+      </single>
+    </panel>
+    <panel>
+      <title>In products you run</title>
+      <single>
+        <search base="base">
+          <query>search yours=* | stats dc(cve)</query>
+        </search>
+      </single>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>What to patch first</title>
+      <table>
+        <search base="base">
+          <query>stats latest(heat) as Heat latest(patch) as Patch latest(patch_why) as Why latest(product) as Product latest(fix) as Fix latest(yours) as Yours max(accounts) as Accounts latest(_time) as last by cve
+| eval order=case(Patch=="now",1, Patch=="this week",2, Patch=="this month",3, true(),4)
+| sort 0 order -Heat
+| eval "Last alert"=strftime(last,"%Y-%m-%d %H:%M")
+| rename cve as CVE
+| table CVE Product Patch Why Fix Yours Heat Accounts "Last alert"</query>
+        </search>
+        <option name="count">15</option>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Alerts per day</title>
+      <chart>
+        <search base="base">
+          <query>timechart span=1d count by kind</query>
+        </search>
+        <option name="charting.chart">column</option>
+        <option name="charting.chart.stackMode">stacked</option>
+      </chart>
+    </panel>
+    <panel>
+      <title>Likely traps, do not run these</title>
+      <table>
+        <search base="base">
+          <query>eval pair=mvzip('repos{}.name','repos{}.verdict',"|")
+| mvexpand pair
+| eval Repository=mvindex(split(pair,"|"),0), Verdict=mvindex(split(pair,"|"),1)
+| search Verdict="likely bait"
+| stats latest(_time) as last by Repository cve
+| sort 0 -last
+| eval Seen=strftime(last,"%Y-%m-%d %H:%M")
+| rename cve as CVE
+| table Repository CVE Seen</query>
+        </search>
+        <option name="count">10</option>
+      </table>
+    </panel>
+  </row>
+</form>

@@ -174,7 +174,10 @@ def test_mask_removes_what_identifies_a_repo():
 
 def test_alert_text_cannot_ping_or_link():
     f = Finding(Repo(1, "a/b", url="https://github.com/a/b"), C, intel=Intel(C, title="@everyone https://evil.example"))
-    text = json.dumps(notify.message(f), ensure_ascii=False)
+    msg = notify.message(f)
+    # The fields keep one real link, the repository's own, so it can be matched against proxy logs.
+    assert msg["facts"]["repos"][0].pop("url") == "https://github.com/a/b"
+    text = json.dumps(msg, ensure_ascii=False)
     assert "@everyone" not in text and "https://" not in text
 
 

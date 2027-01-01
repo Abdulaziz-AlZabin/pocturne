@@ -208,7 +208,7 @@ You can also follow keywords, accounts and new tool releases under `[watchlist]`
 
 ## Alerts
 
-Pocturne can alert you in Slack, Discord, Telegram, DingTalk, Feishu, ntfy, or through any webhook. Add one section to `pocturne.toml`:
+Pocturne can alert you in Slack, Discord, Telegram, DingTalk, Feishu, ntfy and Splunk, through any webhook, or in a log file. Add one section to `pocturne.toml`:
 
 ```toml
 [alerts]
@@ -228,6 +228,24 @@ webhook = "env:SLACK_WEBHOOK"
 - it had no public record at first, and now it has one.
 
 Each alert also says how soon to patch and which version fixes the bug.
+
+### Connect it to Splunk, or anything else
+
+```toml
+[alerts.splunk]
+url = "https://splunk.example.com:8088"
+token = "env:SPLUNK_HEC_TOKEN"
+```
+
+Then check it:
+
+```bash
+pocturne test-alert
+```
+
+It sends one made-up alert to every tool you set up, and tells you what each one answered.
+
+**[The integration guide](docs/integrations.md)** has the full Splunk setup with searches and a ready dashboard. It also shows how to connect Jira, PagerDuty, Microsoft Teams, Elastic, and any tool that has an API or reads log files.
 
 ### Early warnings
 
@@ -260,7 +278,7 @@ Change `early_accounts` to 2 to hear sooner with more noise, or to 0 to turn it 
 
 ## Privacy
 
-Pocturne reads public data from GitHub, PyPI, the CVE Program, CISA and FIRST. Your GitHub token is only sent to GitHub. What it remembers stays on your computer, in a file called `pocturne.db`.
+Pocturne reads public data from GitHub, PyPI, the CVE Program, CISA and FIRST. Your GitHub token is only sent to GitHub. Alerts go only to the tools you set up. What it remembers stays on your computer, in a file called `pocturne.db`.
 
 ## Development
 

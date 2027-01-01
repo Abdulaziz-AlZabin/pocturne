@@ -55,8 +55,16 @@ include_bait = true     # still send likely bait, clearly labelled
 # webhook = "env:FEISHU_WEBHOOK"
 # [alerts.ntfy]
 # url = "https://ntfy.sh/your-topic"
-# [alerts.webhook]
+# [alerts.webhook]             # any other tool: Sentinel, Jira, n8n, Tines, your own script
 # url = "env:POCTURNE_WEBHOOK"
+# headers = { Authorization = "env:POCTURNE_WEBHOOK_AUTH" }
+# [alerts.splunk]
+# url = "https://splunk.example.com:8088"
+# token = "env:SPLUNK_HEC_TOKEN"
+# index = "security"           # optional, the token's own index is used without it
+# [alerts.file]                # one JSON line per alert, for any log collector
+# path = "pocturne-alerts.jsonl"
+# Webhook and Splunk also take ca = "company-ca.pem", or verify = false for a lab.
 '''
 
 CHANNEL_FIELDS = {
@@ -67,6 +75,8 @@ CHANNEL_FIELDS = {
     "feishu": ("webhook",),
     "ntfy": ("url",),
     "webhook": ("url",),
+    "splunk": ("url", "token"),
+    "file": ("path",),
 }
 
 
@@ -90,7 +100,7 @@ class Config:
     always_kev: bool = True
     early_accounts: int = 3
     include_bait: bool = True
-    channels: dict[str, dict[str, str]] = field(default_factory=dict)
+    channels: dict[str, dict] = field(default_factory=dict)
     path: str = ""
 
 
@@ -101,6 +111,15 @@ def _secret(value: str, where: str, required: bool = True) -> str:
             raise ConfigError(f"{where} points at ${value[4:]}, which is not set")
         return found
     return str(value)
+
+
+def _fill(value, where: str):
+    """Resolve "env:NAME" at any depth, so a header or a body can hold a secret too."""
+    if isinstance(value, dict):
+        return {k: _fill(v, f"{where}.{k}") for k, v in value.items()}
+    if isinstance(value, list):
+        return [_fill(v, where) for v in value]
+    return _secret(value, where) if isinstance(value, str) else value
 
 
 def load(path: str | None = None) -> Config:
@@ -131,10 +150,18 @@ def load(path: str | None = None) -> Config:
     for name, body in alerts.items():
         if not isinstance(body, dict):
             continue
-        if name not in CHANNEL_FIELDS:
+        kind = name.split("-")[0]  # [alerts.webhook-jira] is a second webhook
+        if kind not in CHANNEL_FIELDS:
             raise ConfigError(f"Unknown alert channel [alerts.{name}]. Known: {', '.join(CHANNEL_FIELDS)}")
-        missing = [f for f in CHANNEL_FIELDS[name] if f not in body]
+        missing = [f for f in CHANNEL_FIELDS[kind] if f not in body]
         if missing:
             raise ConfigError(f"[alerts.{name}] needs {', '.join(missing)}")
-        cfg.channels[name] = {k: _secret(v, f"alerts.{name}.{k}") for k, v in body.items()}
+        if not isinstance(body.get("verify", True), bool):
+            raise ConfigError(f"[alerts.{name}] verify must be true or false, without quotes")
+        if not isinstance(body.get("headers", {}), dict):
+            raise ConfigError(f"[alerts.{name}] headers must look like {{ Name = \"value\" }}")
+        opts = {k: _fill(v, f"alerts.{name}.{k}") for k, v in body.items()}
+        if "ca" in opts and not Path(opts["ca"]).is_file():
+            raise ConfigError(f"[alerts.{name}] ca points at {opts['ca']}, which does not exist")
+        cfg.channels[name] = opts
     return cfg
