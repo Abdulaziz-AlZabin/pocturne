@@ -213,6 +213,7 @@ Pocturne can alert you in Slack, Discord, Telegram, DingTalk, Feishu, ntfy, or t
 ```toml
 [alerts]
 min_heat = 45
+early_accounts = 3
 
 [alerts.slack]
 webhook = "env:SLACK_WEBHOOK"
@@ -223,9 +224,23 @@ webhook = "env:SLACK_WEBHOOK"
 **You get one alert per bug, not one per repository.** If 12 accounts publish something for the same CVE, that is one message with the count and the top three repositories. You only hear about that bug again when:
 
 - the number of accounts passes 3, 5, 10, 25, 50 or 100, or
-- the bug turns out to be exploited in real attacks.
+- the bug turns out to be exploited in real attacks, or
+- it had no public record at first, and now it has one.
 
 Each alert also says how soon to patch and which version fixes the bug.
+
+### Early warnings
+
+On its first day, a bug has no EPSS score and is not on CISA's list, so its Heat stays low. The earliest sign is people working on it. Pocturne sends an **early warning** when:
+
+- at least 3 separate accounts published something for the same bug within 3 days, and
+- the bug was published less than a week ago, or has no public record yet.
+
+Accounts that publish repositories for everything do not count, and neither does likely bait.
+
+I replayed December 2026 to test this: 4,085 repositories, one check every 3 hours. It sent 19 early warnings. 12 were for bugs that would never have reached an alert, and the other 7 came 6 to 63 hours sooner.
+
+Change `early_accounts` to 2 to hear sooner with more noise, or to 0 to turn it off. An early warning does not wait for `min_heat`. It also does not mean the code works: it only says that people are on it.
 
 ## Problems and fixes
 

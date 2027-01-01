@@ -7,13 +7,14 @@ import hashlib
 import hmac
 import re
 import time
+from datetime import timedelta
 from urllib.parse import quote_plus
 
 import httpx
 
 from .config import Config
 from .fix import crowd_of, short, urgency
-from .models import Finding
+from .models import Finding, parse_ts, utcnow
 from .store import Store
 
 
@@ -30,6 +31,37 @@ def wants(f: Finding, cfg: Config) -> bool:
     if f.verdict == "LIKELY BAIT" and not cfg.include_bait:
         return False
     return f.heat >= cfg.min_heat or (cfg.always_kev and f.kev)
+
+
+EARLY_DAYS = 7  # how long a bug counts as brand new
+SPRAY = 5  # an account naming this many CVEs in 3 days publishes everything, so it says nothing about one bug
+
+
+def has_record(repos: list[Finding]) -> bool:
+    return any(f.intel and f.intel.state == "PUBLISHED" for f in repos)
+
+
+def early_reason(repos: list[Finding], sprayers: set[str], cfg: Config, now=None) -> str:
+    """Why a brand-new bug deserves an alert before its heat does, or "" if it does not.
+
+    `repos` all name the same CVE and were seen in the last 3 days. EPSS and KEV know nothing about
+    a bug on its first day, so heat stays low. Several people working on it is the earliest sign.
+    """
+    now = now or utcnow()
+    accounts = len({f.repo.owner for f in repos if f.verdict != "LIKELY BAIT"} - sprayers)
+    if not cfg.early_accounts or accounts < cfg.early_accounts:
+        return ""
+    who = f"{accounts} separate account{'s' * (accounts != 1)}"
+    if has_record(repos):
+        dates = [parse_ts(f.intel.published) for f in repos if f.intel and f.intel.state == "PUBLISHED"]
+        if not all(dates) or now - min(dates) > timedelta(days=EARLY_DAYS):
+            return ""
+        hours = max(0, int((now - min(dates)).total_seconds() // 3600))
+        age = "less than an hour" if not hours else f"{hours} hour{'s' * (hours != 1)}" if hours < 48 else f"{hours // 24} days"
+        return f"{who} on a bug published {age} ago"
+    # "No record" has to be a real answer, not a failed question, and a typo in an old ID is not a new bug.
+    missing = any(f.intel and f.intel.state == "NOT_FOUND" for f in repos)
+    return f"{who} on a bug with no public record yet" if missing and int(repos[0].cve[4:8]) >= now.year - 1 else ""
 
 
 def patch_line(f: Finding) -> list[str]:
@@ -61,20 +93,21 @@ def crowd_step(accounts: int) -> int:
     return max((s for s in CROWD_STEPS if s <= accounts), default=0)
 
 
-def bug_message(repos: list[Finding], why: str = "") -> dict:
+def bug_message(repos: list[Finding], why: str = "", early: str = "") -> dict:
     """One message for every repo that names the same CVE. `why` is set when it is an update."""
     repos = sorted(repos, key=lambda f: (-f.heat, f.bait, -f.repo.stars, f.repo.id))
-    if len(repos) == 1 and not why:
+    if len(repos) == 1 and not why and not early:
         return message(repos[0])
     top, accounts = repos[0], len({f.repo.owner for f in repos})
     flagged = sum(f.bait >= 30 for f in repos)
     unseen = sum(f.verdict == "NOT INSPECTED" for f in repos)
     lines = [plain(top.intel.title or top.intel.description[:200])] if top.intel and (top.intel.title or top.intel.description) else []
+    lines += [f"Early warning: {early}"] if early else []
     lines += [
         f"Heat {top.heat}/100: " + (", ".join(s.title for s in top.heat_reasons) or "nothing notable"),
         f"{len(repos)} repos from {accounts} account{'s' * (accounts != 1)} in the last 3 days",
         f"Bait check: {flagged} flagged, {unseen} not inspected yet, {len(repos) - flagged - unseen} with no red flags",
-        *patch_line(top),
+        *(patch_line(top) or ["No fix is listed yet. Watch for the vendor's own notice."] * bool(early)),
     ]
     lines += [f"Repo: {defang(f.repo.url)} ({f.verdict.lower()})" for f in repos[:3]]
     if len(repos) > 3:

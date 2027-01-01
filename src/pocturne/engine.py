@@ -168,6 +168,9 @@ class Engine:
         for f in findings + old:
             owners.setdefault(f.cve, set()).add(f.repo.owner)
         warmed = []
+        for f in old:  # seen before the CVE had a public record: now it has one
+            if f.cve in intel and intel[f.cve].state == "PUBLISHED" and (not f.intel or f.intel.state != "PUBLISHED"):
+                f.intel = intel[f.cve]
         for f in findings + old:
             before = f.heat
             score_heat(f, self.cfg.products, len(owners[f.cve]) if f.cve else 1)
@@ -203,24 +206,40 @@ class Engine:
             return
         bugs: dict[str, list[Finding]] = {}
         for f in sorted(findings, key=lambda f: -f.heat):
-            if notify.wants(f, self.cfg):
-                bugs.setdefault(f.cve or f"repo:{f.repo.id}", []).append(f)
+            bugs.setdefault(f.cve or f"repo:{f.repo.id}", []).append(f)
         cutoff = (utcnow() - timedelta(days=3)).isoformat(timespec="seconds")
+        recent: dict[str, list[Finding]] = {}
+        named: dict[str, set[str]] = {}
+        for f in self.store.findings(cutoff, limit=5000):
+            if f.cve:
+                recent.setdefault(f.cve, []).append(f)
+                named.setdefault(f.repo.owner, set()).add(f.cve)
+        sprayers = {owner for owner, cves in named.items() if len(cves) >= notify.SPRAY}
         for key, new in bugs.items():
+            hot = any(notify.wants(f, self.cfg) for f in new)
             if not new[0].cve:  # a watchlist repo that names no CVE stands alone
-                self._enqueue(key, notify.message(new[0]))
+                if hot:
+                    self._enqueue(key, notify.message(new[0]))
                 continue
-            repos = self.store.recent({key}, cutoff) or new
+            repos = recent.get(key) or new
+            told = json.loads(self.store.meta(f"alert:{key}") or "null")
+            early = "" if hot else notify.early_reason(repos, sprayers, self.cfg)
+            if not hot and not early and not (told and told.get("early")):  # an early warning is followed up
+                continue
             accounts = len({f.repo.owner for f in repos})
             step = notify.crowd_step(accounts)
             kev = any(f.kev for f in repos)
-            told = json.loads(self.store.meta(f"alert:{key}") or "null")
-            if told and step <= told["step"] and kev <= told["kev"]:
+            record = notify.has_record(repos)
+            described = bool(told) and record and not told.get("record", True)  # the first alert had no facts to give
+            if told and step <= told["step"] and kev <= told["kev"] and not described:
                 continue
-            why = "" if not told else "now known to be exploited" if kev > told["kev"] else f"now {accounts} accounts"
-            self._enqueue(f"bug:{key}:{step}:{int(kev)}", notify.bug_message(repos, why))
+            why = ("early warning" if early else "") if not told else "now known to be exploited" if kev > told["kev"] \
+                else "now has a public record" if described else f"now {accounts} accounts"
+            self._enqueue(f"bug:{key}:{step}:{int(kev)}:{int(record)}", notify.bug_message(repos, why, early))
             self.store.set_meta(f"alert:{key}", json.dumps({
-                "step": max(step, told["step"]) if told else step, "kev": kev or bool(told and told["kev"])}))
+                "step": max(step, told["step"]) if told else step, "kev": kev or bool(told and told["kev"]),
+                "record": record or bool(told and told.get("record", True)),
+                "early": bool(told["early"] if told and "early" in told else early)}))
 
     def _enqueue(self, dedupe: str, message: dict) -> None:
         for channel in self.cfg.channels:

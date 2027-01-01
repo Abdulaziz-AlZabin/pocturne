@@ -25,6 +25,7 @@ ignore_owners = []
 [alerts]
 min_heat = 45           # send when heat reaches this...
 always_kev = true       # ...or when the CVE is known to be exploited
+early_accounts = 3      # ...or when this many accounts are on a bug less than a week old (0 = off)
 include_bait = true     # still send likely bait, clearly labelled
 
 # Turn on any channel by filling it in.

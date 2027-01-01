@@ -37,6 +37,7 @@ ignore_owners = []
 [alerts]
 min_heat = 45           # send when heat reaches this...
 always_kev = true       # ...or when the CVE is known to be exploited
+early_accounts = 3      # ...or when this many accounts are on a bug less than a week old (0 = off)
 include_bait = true     # still send likely bait, clearly labelled
 
 # Turn on any channel by filling it in.
@@ -87,6 +88,7 @@ class Config:
     ignore_owners: list[str] = field(default_factory=list)
     min_heat: int = 45
     always_kev: bool = True
+    early_accounts: int = 3
     include_bait: bool = True
     channels: dict[str, dict[str, str]] = field(default_factory=dict)
     path: str = ""
@@ -124,6 +126,7 @@ def load(path: str | None = None) -> Config:
         setattr(cfg, name, list(wl.get(name, [])))
     cfg.min_heat = int(alerts.get("min_heat", cfg.min_heat))
     cfg.always_kev = bool(alerts.get("always_kev", True))
+    cfg.early_accounts = max(0, int(alerts.get("early_accounts", cfg.early_accounts)))
     cfg.include_bait = bool(alerts.get("include_bait", True))
     for name, body in alerts.items():
         if not isinstance(body, dict):
