@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pocturne: a night watch for public exploit code</title>
-<meta name="description" content="See which new exploits matter, which are traps and what to patch first. A video of 2 minutes 40.">
+<meta name="description" content="See which new exploits matter, which are traps and what to patch first. A video of 2 minutes 32.">
 <meta name="color-scheme" content="dark">
 <meta property="og:title" content="Pocturne: a night watch for public exploit code">
-<meta property="og:description" content="See which new exploits matter, which are traps and what to patch first. A video of 2 minutes 40.">
+<meta property="og:description" content="See which new exploits matter, which are traps and what to patch first. A video of 2 minutes 32.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://abdulaziz-alzabin.github.io/pocturne/">
 <meta property="og:image" content="https://abdulaziz-alzabin.github.io/pocturne/images/video.png">
@@ -41,23 +41,21 @@
 <body>
 <main>
   <h1>Pocturne</h1>
-  <p class="lead">A night watch for public exploit code. This video shows the whole tool in 2 minutes 40. It has captions, so it works without sound.</p>
-  <video id="v" controls playsinline preload="metadata" poster="images/poster.jpg" src="pocturne-tour.mp4">
-    <a href="pocturne-tour.mp4">Download the video</a>
+  <p class="lead">A night watch for public exploit code. This video shows what it does for you in 2 minutes 32. It has captions, so it works without sound.</p>
+  <video id="v" controls playsinline preload="metadata" poster="images/poster.jpg" src="pocturne-tour.mp4?v=2">
+    <a href="pocturne-tour.mp4?v=2">Download the video</a>
   </video>
-  <h2>Jump to a question</h2>
+  <h2>Jump to a chapter</h2>
   <ol>
-      <li><a href="#t=0" data-t="0"><time>0:00</time><span>The problem</span></a></li>
-      <li><a href="#t=18" data-t="18"><time>0:18</time><span>How does it work?</span></a></li>
-      <li><a href="#t=34" data-t="34"><time>0:34</time><span>What landed last night?</span><code>pocturne watch</code></a></li>
-      <li><a href="#t=54" data-t="54"><time>0:54</time><span>Do I hear it before the news?</span></a></li>
-      <li><a href="#t=70" data-t="70"><time>1:10</time><span>Why check an exploit first?</span></a></li>
-      <li><a href="#t=82" data-t="82"><time>1:22</time><span>Is this exploit a trap?</span><code>pocturne inspect</code></a></li>
-      <li><a href="#t=94" data-t="94"><time>1:34</time><span>What do I patch first?</span><code>pocturne patch</code></a></li>
-      <li><a href="#t=108" data-t="108"><time>1:48</time><span>Can it wake me up?</span><code>pocturne.toml</code></a></li>
-      <li><a href="#t=120" data-t="120"><time>2:00</time><span>What if the bug is one day old?</span></a></li>
-      <li><a href="#t=138" data-t="138"><time>2:18</time><span>Is it quiet, or broken?</span><code>pocturne doctor</code></a></li>
-      <li><a href="#t=148" data-t="148"><time>2:28</time><span>What do I tell the team?</span><code>pocturne brief</code></a></li>
+      <li><a href="#t=0" data-t="0"><time>0:00</time><span>The problem: 700 new bugs a day</span></a></li>
+      <li><a href="#t=22" data-t="22"><time>0:22</time><span>See what matters</span><code>pocturne watch</code></a></li>
+      <li><a href="#t=38" data-t="38"><time>0:38</time><span>Fix what is yours</span><code>pocturne patch</code></a></li>
+      <li><a href="#t=54" data-t="54"><time>0:54</time><span>Hear it before the news</span></a></li>
+      <li><a href="#t=70" data-t="70"><time>1:10</time><span>Even when it is brand new</span></a></li>
+      <li><a href="#t=86" data-t="86"><time>1:26</time><span>Don't become the victim</span><code>pocturne inspect</code></a></li>
+      <li><a href="#t=116" data-t="116"><time>1:56</time><span>Then go to sleep</span><code>pocturne.toml</code></a></li>
+      <li><a href="#t=128" data-t="128"><time>2:08</time><span>Wake up to one page</span><code>pocturne brief</code></a></li>
+      <li><a href="#t=136" data-t="136"><time>2:16</time><span>The same day, sorted</span></a></li>
   </ol>
   <h2>Install it</h2>
   <pre><code>pip install git+https://github.com/Abdulaziz-AlZabin/pocturne</code></pre>
