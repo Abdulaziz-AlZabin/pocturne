@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pocturne: the 5-minute tutorial</title>
-<meta name="description" content="A night watch for public exploit code. Learn to use it in five minutes.">
+<title>Pocturne: a night watch for public exploit code</title>
+<meta name="description" content="See which new exploits matter, which are traps and what to patch first. A video of 2 minutes 40.">
 <meta name="color-scheme" content="dark">
-<meta property="og:title" content="Pocturne: the 5-minute tutorial">
-<meta property="og:description" content="A night watch for public exploit code. Learn to use it in five minutes.">
+<meta property="og:title" content="Pocturne: a night watch for public exploit code">
+<meta property="og:description" content="See which new exploits matter, which are traps and what to patch first. A video of 2 minutes 40.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://abdulaziz-alzabin.github.io/pocturne/">
-<meta property="og:image" content="https://abdulaziz-alzabin.github.io/pocturne/images/tutorial.png">
+<meta property="og:image" content="https://abdulaziz-alzabin.github.io/pocturne/images/video.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%231c2240'/%3E%3Cpath d='M16 2a14 14 0 0 0 0 28z' fill='%23ece6d6'/%3E%3C/svg%3E">
 <style>
@@ -41,23 +41,23 @@
 <body>
 <main>
   <h1>Pocturne</h1>
-  <p class="lead">A night watch for public exploit code. This tutorial shows how to use it in five minutes. It has captions, so it works without sound.</p>
-  <video id="v" controls playsinline preload="metadata" poster="images/poster.jpg" src="pocturne-tutorial.mp4">
-    <a href="pocturne-tutorial.mp4">Download the video</a>
+  <p class="lead">A night watch for public exploit code. This video shows the whole tool in 2 minutes 40. It has captions, so it works without sound.</p>
+  <video id="v" controls playsinline preload="metadata" poster="images/poster.jpg" src="pocturne-tour.mp4">
+    <a href="pocturne-tour.mp4">Download the video</a>
   </video>
   <h2>Jump to a question</h2>
   <ol>
-      <li><a href="#t=0" data-t="0"><time>0:00</time><span>The problem, in 28 seconds</span></a></li>
-      <li><a href="#t=28" data-t="28"><time>0:28</time><span>How does it work?</span></a></li>
-      <li><a href="#t=54" data-t="54"><time>0:54</time><span>What landed on GitHub last night?</span><code>pocturne watch</code></a></li>
-      <li><a href="#t=92" data-t="92"><time>1:32</time><span>How is heat scored?</span></a></li>
-      <li><a href="#t=126" data-t="126"><time>2:06</time><span>How worried should I be?</span><code>pocturne cve</code></a></li>
-      <li><a href="#t=156" data-t="156"><time>2:36</time><span>Why check an exploit first?</span></a></li>
-      <li><a href="#t=176" data-t="176"><time>2:56</time><span>Is this exploit a trap?</span><code>pocturne inspect</code></a></li>
-      <li><a href="#t=216" data-t="216"><time>3:36</time><span>Does it touch anything we run?</span><code>pocturne scan</code></a></li>
-      <li><a href="#t=242" data-t="242"><time>4:02</time><span>Can my scripts use it?</span><code>pocturne scan --json</code></a></li>
-      <li><a href="#t=256" data-t="256"><time>4:16</time><span>Is it quiet, or is it broken?</span><code>pocturne doctor</code></a></li>
-      <li><a href="#t=282" data-t="282"><time>4:42</time><span>What do I tell the team?</span><code>pocturne brief</code></a></li>
+      <li><a href="#t=0" data-t="0"><time>0:00</time><span>The problem</span></a></li>
+      <li><a href="#t=18" data-t="18"><time>0:18</time><span>How does it work?</span></a></li>
+      <li><a href="#t=34" data-t="34"><time>0:34</time><span>What landed last night?</span><code>pocturne watch</code></a></li>
+      <li><a href="#t=54" data-t="54"><time>0:54</time><span>Do I hear it before the news?</span></a></li>
+      <li><a href="#t=70" data-t="70"><time>1:10</time><span>Why check an exploit first?</span></a></li>
+      <li><a href="#t=82" data-t="82"><time>1:22</time><span>Is this exploit a trap?</span><code>pocturne inspect</code></a></li>
+      <li><a href="#t=94" data-t="94"><time>1:34</time><span>What do I patch first?</span><code>pocturne patch</code></a></li>
+      <li><a href="#t=108" data-t="108"><time>1:48</time><span>Can it wake me up?</span><code>pocturne.toml</code></a></li>
+      <li><a href="#t=120" data-t="120"><time>2:00</time><span>What if the bug is one day old?</span></a></li>
+      <li><a href="#t=138" data-t="138"><time>2:18</time><span>Is it quiet, or broken?</span><code>pocturne doctor</code></a></li>
+      <li><a href="#t=148" data-t="148"><time>2:28</time><span>What do I tell the team?</span><code>pocturne brief</code></a></li>
   </ol>
   <h2>Install it</h2>
   <pre><code>pip install git+https://github.com/Abdulaziz-AlZabin/pocturne</code></pre>
