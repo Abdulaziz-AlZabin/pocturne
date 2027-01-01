@@ -8,9 +8,9 @@
 
 It runs in your terminal on Windows, macOS and Linux. It only reads code. It never clones, installs or runs an exploit.
 
-[![Watch the video, 2 minutes 32](docs/images/video.png)](https://abdulaziz-alzabin.github.io/pocturne/)
+[![Watch the video, 2 minutes 36](docs/images/video.png)](https://abdulaziz-alzabin.github.io/pocturne/)
 
-*Click the picture to watch the video (2:32) in your browser. You can jump to any chapter.*
+*Click the picture to watch the video (2:36) in your browser. You can jump to any chapter.*
 
 **Contents:** [Install](#install) · [First five minutes](#first-five-minutes) · [How to use it](#how-to-use-it) · [How the scores work](#how-the-scores-work) · [Settings](#settings) · [Alerts](#alerts) · [Problems and fixes](#problems-and-fixes) · [Limits](#limits)
 
